@@ -238,13 +238,35 @@ const main = async () => {
                     let svgDefs = document.querySelector("#MathJax_SVG_glyphs") as HTMLElement
                     svgDefs ? svgDefs.style.visibility = "visible" : 0
 
+                    // 知乎的吸底操作栏在上滑后会变成 position:fixed(带内联 bottom/left/width)，
+                    // 截图时会被钉在画布左下角导致"赞同"错位被裁。截图前临时改回文档流，截完还原。
+                    const pinnedBars: { el: HTMLElement, style: string }[] = []
+                    clip.querySelectorAll<HTMLElement>(".ContentItem-actions").forEach((el) => {
+                        const cs = getComputedStyle(el)
+                        if (cs.position === "fixed" || cs.position === "sticky") {
+                            pinnedBars.push({ el, style: el.getAttribute("style") || "" })
+                            el.style.setProperty("position", "static", "important")
+                            el.style.setProperty("top", "auto", "important")
+                            el.style.setProperty("bottom", "auto", "important")
+                            el.style.setProperty("left", "auto", "important")
+                            el.style.setProperty("right", "auto", "important")
+                            el.style.setProperty("width", "auto", "important")
+                        }
+                    })
+                    const restorePinnedBars = () => {
+                        pinnedBars.forEach(({ el, style }) => el.setAttribute("style", style))
+                        pinnedBars.length = 0
+                    }
+
                     domToPng(clip, {
                         backgroundColor: "#fff",
+                        scale: Math.max(2, window.devicePixelRatio),
                         filter(el) {
                             if ((el as HTMLElement).tagName == 'DIV' && (el as HTMLElement).classList.contains('zhihubackup-wrap')) return false
                             else return true
                         },
                     }).then((dataUrl: any) => {
+                        restorePinnedBars()
                         const link = document.createElement('a')
                         link.download = result.title + ".png"
                         link.href = dataUrl
@@ -253,6 +275,15 @@ const main = async () => {
                             clip.classList.remove("to-screenshot")
                             !saveCM ? clip.classList.remove("no-cm") : 0
                             //svgDefs2.remove()
+                            ButtonPNG.innerHTML = "剪藏为 PNG"
+                        }, 5000)
+                    }).catch((e: any) => {
+                        restorePinnedBars()
+                        clip.classList.remove("to-screenshot")
+                        !saveCM ? clip.classList.remove("no-cm") : 0
+                        console.log(e)
+                        ButtonPNG.innerHTML = "发生错误❌<br>请打开控制台查看"
+                        setTimeout(() => {
                             ButtonPNG.innerHTML = "剪藏为 PNG"
                         }, 5000)
                     })
@@ -433,7 +464,8 @@ setTimeout(() => {
     .to-screenshot .ContentItem-actions {
         position: initial!important;
         box-shadow: unset!important;
-        margin: 0 -20px -10px!important;
+        /*保留左右负外边距让操作栏铺满卡片，但去掉底部负外边距，避免赞同数被裁*/
+        margin: 0 -20px 0!important;
     }
     .to-screenshot.Post-content .RichContent-actions {
         position: initial!important;/*专栏*/
