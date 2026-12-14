@@ -240,6 +240,7 @@ const main = async () => {
 
                     domToPng(clip, {
                         backgroundColor: "#fff",
+                        scale: Math.max(2, window.devicePixelRatio),
                         filter(el) {
                             if ((el as HTMLElement).tagName == 'DIV' && (el as HTMLElement).classList.contains('zhihubackup-wrap')) return false
                             else return true
@@ -255,14 +256,16 @@ const main = async () => {
                             //svgDefs2.remove()
                             ButtonPNG.innerHTML = "剪藏为 PNG"
                         }, 5000)
+                    }).catch((e: any) => {
+                        console.log(e)
                     })
                     ButtonPNG.innerHTML = "请稍待片刻✅<br>查看下载记录"
                 } catch (e) {
-                    console.log(e)
-                    ButtonPNG.innerHTML = "发生错误❌<br>请打开控制台查看"
-                    setTimeout(() => {
-                        ButtonPNG.innerHTML = "剪藏为 PNG"
-                    }, 5000)
+                  console.log(e)
+                  ButtonPNG.innerHTML = "发生错误❌<br>请打开控制台查看"
+                  setTimeout(() => {
+                    ButtonPNG.innerHTML = "剪藏为 PNG"
+                  }, 5000)
                 }
             }))
 
