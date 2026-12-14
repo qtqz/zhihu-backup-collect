@@ -27,7 +27,7 @@
 /******/ (() => { // webpackBootstrap
 /******/ 	var __webpack_modules__ = ({
 
-/***/ 710
+/***/ 132
 (module, __unused_webpack_exports, __webpack_require__) {
 
 /*!
@@ -47,12 +47,12 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
 /***/ },
 
-/***/ 823
+/***/ 558
 (__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
 "use strict";
-/* harmony import */ var _tokenTypes__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(239);
-/* harmony import */ var _utils__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(232);
+/* harmony import */ var _tokenTypes__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(296);
+/* harmony import */ var _utils__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(405);
 
 
 /**
@@ -491,7 +491,7 @@ const Tokenize = (node) => {
 
 /***/ },
 
-/***/ 411
+/***/ 10
 (__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
 "use strict";
@@ -501,7 +501,7 @@ const Tokenize = (node) => {
 /* harmony export */   yY: () => (/* binding */ selectObsidianVault)
 /* harmony export */ });
 /* unused harmony exports showObsidianModal, saveObsidianConfig */
-/* harmony import */ var _toast__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(546);
+/* harmony import */ var _toast__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(307);
 
 // showToast('欢迎使用知乎助手-备份到obsidian插件');
 /**
@@ -1736,11 +1736,11 @@ async function unpackZipCommon(zip, title, targetFolder, assetsFolder = 'assets'
 
 /***/ },
 
-/***/ 474
+/***/ 653
 (__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
 "use strict";
-/* harmony import */ var _tokenTypes__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(239);
+/* harmony import */ var _tokenTypes__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(296);
 
 /**
  * Parses an array of LexType objects and returns an array of strings representing the parsed output.
@@ -1907,7 +1907,7 @@ const renderRich = (input, joint = "") => {
 
 /***/ },
 
-/***/ 594
+/***/ 580
 (__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
 "use strict";
@@ -1917,10 +1917,10 @@ __webpack_require__.d(__webpack_exports__, {
   A: () => (/* binding */ savelex)
 });
 
-// EXTERNAL MODULE: ./node_modules/jszip/dist/jszip.min.js
-var jszip_min = __webpack_require__(710);
+// EXTERNAL MODULE: ./node_modules/.pnpm/jszip@3.10.2/node_modules/jszip/dist/jszip.min.js
+var jszip_min = __webpack_require__(132);
 // EXTERNAL MODULE: ./src/core/tokenTypes.ts
-var tokenTypes = __webpack_require__(239);
+var tokenTypes = __webpack_require__(296);
 ;// ./src/core/download2zip.ts
 /**
  * 下载文件并将其添加到zip文件中
@@ -1992,7 +1992,7 @@ __webpack_require__.dn(savelex);
 
 /***/ },
 
-/***/ 546
+/***/ 307
 (__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
 "use strict";
@@ -2094,7 +2094,7 @@ const updateToastPositions = () => {
 
 /***/ },
 
-/***/ 239
+/***/ 296
 (__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
 "use strict";
@@ -2132,7 +2132,7 @@ var TokenType;
 
 /***/ },
 
-/***/ 232
+/***/ 405
 (__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
 "use strict";
@@ -2209,13 +2209,27 @@ const getAuthor = (dom, scene, type) => {
                 return {
                     name: name.trim() || "匿名用户",
                     url: href,
+                    id: href.match(/\/(?:people|org)\/([^/?#]+)/)?.[1] || "",
                     badge: authorBadge_dom ? authorBadge_dom.innerText.trim() : ""
+                };
+            }
+        }
+        const profileUrl = location.href.match(/(https.*)\/search/)?.[1] || "";
+        const profileId = profileUrl.match(/\/(?:people|org)\/([^/?#]+)/)?.[1];
+        if (scene === "people" && profileId) {
+            const profileTitle = document.querySelector('.ProfileHeader-title');
+            if (profileTitle) {
+                return {
+                    name: profileTitle.children[0]?.textContent?.trim() || "匿名用户",
+                    url: profileUrl,
+                    id: profileId,
+                    badge: profileTitle.children[1]?.textContent?.trim() || ""
                 };
             }
         }
     }
     catch (e) { }
-    return { name: "匿名用户", url: "", badge: "" };
+    return { name: "匿名用户", url: "", id: "", badge: "" };
 };
 const getURL = (dom, scene, type) => {
     try {
@@ -2307,19 +2321,19 @@ const getLocation = (dom, scene, type) => {
 
 /***/ },
 
-/***/ 64
+/***/ 385
 (__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
 "use strict";
 /* unused harmony export getHeaderMarkdown */
-/* harmony import */ var _core_lexer__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(823);
-/* harmony import */ var _core_tokenTypes__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(239);
-/* harmony import */ var _core_parser__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(474);
-/* harmony import */ var _core_utils__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(232);
-/* harmony import */ var _core_savelex__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(594);
+/* harmony import */ var _core_lexer__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(558);
+/* harmony import */ var _core_tokenTypes__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(296);
+/* harmony import */ var _core_parser__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(653);
+/* harmony import */ var _core_utils__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(405);
+/* harmony import */ var _core_savelex__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(580);
 /* harmony import */ var _core_renderComments__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(615);
-/* harmony import */ var _core_toast__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(546);
-/* harmony import */ var _core_obsidianSaver__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(411);
+/* harmony import */ var _core_toast__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(307);
+/* harmony import */ var _core_obsidianSaver__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(10);
 
 
 
@@ -2470,6 +2484,7 @@ const getHeaderMarkdown = (dom, scene, type) => {
             + '\ntitle: ' + title
             + '\nurl: ' + url
             + '\nauthor: ' + author.name
+            + '\nauthor_id: ' + author.id
             + '\nauthor_badge: ' + author.badge
             + `${Location ? '\nlocation: ' + Location : ''}`
             + '\ncreated: ' + time.created
@@ -2864,7 +2879,7 @@ console.log(markdown, imgs);*/
 /******/ 			while(i < definition.length) {
 /******/ 				var key = definition[i++];
 /******/ 				var binding = definition[i++];
-/******/ 				var descriptor = binding === 0 ? { enumerable: true, value: definition[i++] } : { enumerable: true, get: binding };
+/******/ 				var descriptor = binding ? { enumerable: true, get: binding } : { enumerable: true, value: definition[i++] };
 /******/ 				if(!__webpack_require__.o(exports, key)) Object.defineProperty(exports, key, descriptor);
 /******/ 			}
 /******/ 		} else {
@@ -2905,10 +2920,10 @@ let __webpack_exports__ = {};
 "use strict";
 
 // EXTERNAL MODULE: ./src/dealItem.ts
-var dealItem = __webpack_require__(64);
-// EXTERNAL MODULE: ./node_modules/jszip/dist/jszip.min.js
-var jszip_min = __webpack_require__(710);
-;// ./node_modules/modern-screenshot/dist/index.mjs
+var dealItem = __webpack_require__(385);
+// EXTERNAL MODULE: ./node_modules/.pnpm/jszip@3.10.2/node_modules/jszip/dist/jszip.min.js
+var jszip_min = __webpack_require__(132);
+;// ./node_modules/.pnpm/modern-screenshot@4.7.0/node_modules/modern-screenshot/dist/index.mjs
 function changeJpegDpi(uint8Array, dpi) {
   uint8Array[13] = 1;
   uint8Array[14] = dpi >> 8;
@@ -4583,10 +4598,10 @@ async function domToWebp(node, options) {
   );
 }
 
-
+;
 
 // EXTERNAL MODULE: ./src/core/utils.ts
-var utils = __webpack_require__(232);
+var utils = __webpack_require__(405);
 ;// ./src/core/parseComments.js
 // 在window对象上创建存储空间
 //window.ArticleComments = window.ArticleComments || {};
@@ -5033,9 +5048,9 @@ function formatDate(date) {
 }
 
 // EXTERNAL MODULE: ./src/core/obsidianSaver.ts
-var obsidianSaver = __webpack_require__(411);
+var obsidianSaver = __webpack_require__(10);
 // EXTERNAL MODULE: ./src/core/toast.ts
-var toast = __webpack_require__(546);
+var toast = __webpack_require__(307);
 ;// ./src/index.ts
 
 
@@ -5689,6 +5704,9 @@ setTimeout(() => {
     .to-screenshot .css-kt4t4n{
         display: none;
     }
+
+    .RichContent.is-collapsed .zhihubackup-wrap,
+    .RichContent.is-collapsed .zhcollect-minimal-btns,
     .RichContent:has(.ContentItem-more) .zhihubackup-wrap,
     .Post-RichTextContainer:has(.ContentItem-more) .zhihubackup-wrap{
         display:none;

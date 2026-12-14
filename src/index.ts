@@ -686,6 +686,9 @@ setTimeout(() => {
     .to-screenshot .css-kt4t4n{
         display: none;
     }
+
+    .RichContent.is-collapsed .zhihubackup-wrap,
+    .RichContent.is-collapsed .zhcollect-minimal-btns,
     .RichContent:has(.ContentItem-more) .zhihubackup-wrap,
     .Post-RichTextContainer:has(.ContentItem-more) .zhihubackup-wrap{
         display:none;

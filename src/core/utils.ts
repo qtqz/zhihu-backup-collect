@@ -74,12 +74,26 @@ export const getAuthor = (dom: HTMLElement, scene?: string, type?: string): Auth
                 return {
                     name: name.trim() || "匿名用户",
                     url: href,
+                    id: href.match(/\/(?:people|org)\/([^/?#]+)/)?.[1] || "",
                     badge: authorBadge_dom ? authorBadge_dom.innerText.trim() : ""
                 };
             }
         }
+        const profileUrl = location.href.match(/(https.*)\/search/)?.[1] || "";
+        const profileId = profileUrl.match(/\/(?:people|org)\/([^/?#]+)/)?.[1];
+        if (scene === "people" && profileId) {
+            const profileTitle = document.querySelector('.ProfileHeader-title');
+            if (profileTitle) {
+                return {
+                    name: profileTitle.children[0]?.textContent?.trim() || "匿名用户",
+                    url: profileUrl,
+                    id: profileId,
+                    badge: profileTitle.children[1]?.textContent?.trim() || ""
+                };
+            }
+        }
     } catch (e) {}
-    return { name: "匿名用户", url: "", badge: "" };
+    return { name: "匿名用户", url: "", id: "", badge: "" };
 }
 
 export const getURL = (dom: HTMLElement, scene?: string, type?: string): string => {
