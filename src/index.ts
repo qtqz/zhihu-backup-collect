@@ -257,13 +257,7 @@ const main = async () => {
                             ButtonPNG.innerHTML = "剪藏为 PNG"
                         }, 5000)
                     }).catch((e: any) => {
-                        clip.classList.remove("to-screenshot")
-                        !saveCM ? clip.classList.remove("no-cm") : 0
                         console.log(e)
-                        ButtonPNG.innerHTML = "发生错误❌<br>请打开控制台查看"
-                        setTimeout(() => {
-                            ButtonPNG.innerHTML = "剪藏为 PNG"
-                        }, 5000)
                     })
                     ButtonPNG.innerHTML = "请稍待片刻✅<br>查看下载记录"
                 } catch (e) {
