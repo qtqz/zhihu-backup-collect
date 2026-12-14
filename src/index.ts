@@ -261,7 +261,11 @@ const main = async () => {
                     })
                     ButtonPNG.innerHTML = "请稍待片刻✅<br>查看下载记录"
                 } catch (e) {
-                    console.log(e)
+                  console.log(e)
+                  ButtonPNG.innerHTML = "发生错误❌<br>请打开控制台查看"
+                  setTimeout(() => {
+                    ButtonPNG.innerHTML = "剪藏为 PNG"
+                  }, 5000)
                 }
             }))
 
