@@ -12,6 +12,7 @@ interface DealItemResult {
     zip?: JSZip;
     textString?: string;
     title?: string;
+    authorId?: string;
 }
 
 function detectScene(): string | null {
@@ -154,6 +155,7 @@ export default async (dom: HTMLElement, button?: string, event?: Event): Promise
         `title: ${yamlScalar(title)}`,
         `url: ${yamlScalar(url)}`,
         `author: ${yamlScalar(author.name)}`,
+        `author_id: ${yamlScalar(author.id)}`,
         `author_badge: ${yamlScalar(author.badge || "")}`,
         ...(Location ? [`location: ${yamlScalar(Location)}`] : []),
         `created: ${yamlScalar(time.created)}`,

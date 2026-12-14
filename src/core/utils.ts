@@ -135,6 +135,7 @@ export const getAuthor = (dom: HTMLElement, scene: string, type: string): Author
             return {
                 name: textOf(profileChildren?.[0]),
                 url: profileUrl,
+                id: profileUrl.match(/\/(?:people|org)\/([^/?#]+)/)?.[1] || "",
                 badge: textOf(profileChildren?.[1])
             }
         }
@@ -150,15 +151,17 @@ export const getAuthor = (dom: HTMLElement, scene: string, type: string): Author
             author_dom.querySelector(".UserLink.AuthorInfo-name") as HTMLAnchorElement | null //匿名用户
         const authorBadge_dom = author_dom.querySelector(".AuthorInfo-badge") as HTMLDivElement | null
         //console.log("authorName_dom", authorName_dom)
+        const authorUrl = authorName_dom?.href || authorName_dom?.getAttribute("href") || ""
         return {
             name: authorName_dom?.innerText?.trim() || authorName_dom?.textContent?.trim() ||
                 authorName_dom?.children[0]?.getAttribute("alt") || "匿名用户",
-            url: authorName_dom?.href || authorName_dom?.getAttribute("href") || "",
+            url: authorUrl,
+            id: authorUrl.match(/\/(?:people|org)\/([^/?#]+)/)?.[1] || "",
             badge: authorBadge_dom?.innerText?.trim() || authorBadge_dom?.textContent?.trim() || ""
         }
     }
     console.error("未找到author_dom")
-    return { name: "匿名用户", url: "", badge: "" }
+    return { name: "匿名用户", url: "", id: "", badge: "" }
 }
 
 /**
