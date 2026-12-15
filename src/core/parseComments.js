@@ -240,20 +240,20 @@ function addParseButton(ContentItem, itemId) {
     const unsaveButton = cc.querySelector(".unsave");
     const sumButton = cc.querySelector(".sum");
 
-    saveButton?.addEventListener('click', (e) => {
-        e.currentTarget.textContent = ' 暂存中……… '
+    saveButton?.addEventListener('click', () => {
+        saveButton.textContent = ' 暂存中……… '
         setTimeout(() => {
-            e.currentTarget.textContent = '暂存此页评论'
+            saveButton.textContent = '暂存此页评论'
         }, 700)
         const parser = new CommentParser(itemId);
         parser.parseComments(cc);
         //const comments = parser.getComments();
         //console.log(cc, comments);
     })
-    unsaveButton?.addEventListener('click', (e) => {
-        e.currentTarget.textContent = ' 清空中……… '
+    unsaveButton?.addEventListener('click', () => {
+        unsaveButton.textContent = ' 清空中……… '
         setTimeout(() => {
-            e.currentTarget.textContent = '清空暂存区'
+            unsaveButton.textContent = '清空暂存区'
         }, 700)
         window.ArticleComments = window.ArticleComments || {};
         window.ArticleComments[itemId] = undefined

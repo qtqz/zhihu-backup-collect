@@ -2935,8 +2935,9 @@ function detectType(dom, bt, ev) {
                 else {
                     if (openComment && openComment.querySelector('.css-1tdhe7b'))
                         tip = '**评论内容由作者筛选后展示**\n\n';
-                    // @ts-ignore 
-                    const commentsData = window.ArticleComments?.[itemId]?.comments;
+                    // @ts-ignore
+                    const getCommentsData = () => window.ArticleComments?.[itemId]?.comments;
+                    let commentsData = getCommentsData();
                     if (!(commentsData instanceof Map)) {
                         if (!openComment)
                             return; //既没评论数据也没展开评论区
@@ -2950,22 +2951,21 @@ function detectType(dom, bt, ev) {
                             }
                             return 'return';
                         }
-                        else {
-                            const saveButton = openComment.querySelector('.save');
-                            if (!saveButton) {
-                                (0,_core_toast__WEBPACK_IMPORTED_MODULE_6__/* .showToast */ .P)('❌ 找不到评论暂存按钮');
-                                return 'return';
-                            }
-                            saveButton.click();
-                            setTimeout(() => {
-                                if (display == "block") {
-                                    (0,_core_toast__WEBPACK_IMPORTED_MODULE_6__/* .showToast */ .P)('❎ 取消保存');
-                                    (0,_core_obsidianSaver__WEBPACK_IMPORTED_MODULE_7__/* .hideObsidianModal */ .XR)();
-                                    return alert('已【暂存此页评论】，由于这次是自定义文件夹保存，请再次手动保存文件。');
-                                }
-                                const retryButton = p.querySelector(`.zhihubackup-wrap .to-${button}`);
-                                retryButton?.click();
-                            }, 1900);
+                        const saveButton = openComment.querySelector('.save');
+                        if (!saveButton) {
+                            (0,_core_toast__WEBPACK_IMPORTED_MODULE_6__/* .showToast */ .P)('❌ 找不到评论暂存按钮');
+                            return 'return';
+                        }
+                        saveButton.click();
+                        commentsData = getCommentsData();
+                        if (!(commentsData instanceof Map)) {
+                            (0,_core_toast__WEBPACK_IMPORTED_MODULE_6__/* .showToast */ .P)('❌ 未能暂存此页评论');
+                            return 'return';
+                        }
+                        if (display == "block") {
+                            (0,_core_toast__WEBPACK_IMPORTED_MODULE_6__/* .showToast */ .P)('❎ 取消保存');
+                            (0,_core_obsidianSaver__WEBPACK_IMPORTED_MODULE_7__/* .hideObsidianModal */ .XR)();
+                            alert('已【暂存此页评论】，由于这次是自定义文件夹保存，请再次手动保存文件。');
                             return 'return';
                         }
                     }
@@ -5287,20 +5287,20 @@ function addParseButton(ContentItem, itemId) {
     const unsaveButton = cc.querySelector(".unsave");
     const sumButton = cc.querySelector(".sum");
 
-    saveButton?.addEventListener('click', (e) => {
-        e.currentTarget.textContent = ' 暂存中……… '
+    saveButton?.addEventListener('click', () => {
+        saveButton.textContent = ' 暂存中……… '
         setTimeout(() => {
-            e.currentTarget.textContent = '暂存此页评论'
+            saveButton.textContent = '暂存此页评论'
         }, 700)
         const parser = new CommentParser(itemId);
         parser.parseComments(cc);
         //const comments = parser.getComments();
         //console.log(cc, comments);
     })
-    unsaveButton?.addEventListener('click', (e) => {
-        e.currentTarget.textContent = ' 清空中……… '
+    unsaveButton?.addEventListener('click', () => {
+        unsaveButton.textContent = ' 清空中……… '
         setTimeout(() => {
-            e.currentTarget.textContent = '清空暂存区'
+            unsaveButton.textContent = '清空暂存区'
         }, 700)
         window.ArticleComments = window.ArticleComments || {};
         window.ArticleComments[itemId] = undefined

@@ -282,8 +282,9 @@ export default async (dom: HTMLElement, button?: string, event?: Event): Promise
                 else {
                     if (openComment && openComment.querySelector('.css-1tdhe7b')) tip = '**评论内容由作者筛选后展示**\n\n'
 
-                    // @ts-ignore 
-                    const commentsData = window.ArticleComments?.[itemId]?.comments as Map<string, any> | undefined
+                    // @ts-ignore
+                    const getCommentsData = () => window.ArticleComments?.[itemId]?.comments as Map<string, any> | undefined
+                    let commentsData = getCommentsData()
                     if (!(commentsData instanceof Map)) {
                         if (!openComment) return;//既没评论数据也没展开评论区
                         let s = confirm('您还未暂存任何评论，却展开了评论区，是否立即【暂存此页评论并保存】？【否】则什么也不做\n（若不想存评，请收起评论区或取消勾选框）')
@@ -296,22 +297,21 @@ export default async (dom: HTMLElement, button?: string, event?: Event): Promise
                             }
                             return 'return'
                         }
-                        else {
-                            const saveButton = openComment.querySelector('.save') as HTMLElement | null
-                            if (!saveButton) {
-                                showToast('❌ 找不到评论暂存按钮')
-                                return 'return'
-                            }
-                            saveButton.click()
-                            setTimeout(() => {
-                                if (display == "block") {
-                                    showToast('❎ 取消保存');
-                                    hideObsidianModal()
-                                    return alert('已【暂存此页评论】，由于这次是自定义文件夹保存，请再次手动保存文件。')
-                                }
-                                const retryButton = p.querySelector(`.zhihubackup-wrap .to-${button}`) as HTMLElement | null
-                                retryButton?.click()
-                            }, 1900)
+                        const saveButton = openComment.querySelector('.save') as HTMLElement | null
+                        if (!saveButton) {
+                            showToast('❌ 找不到评论暂存按钮')
+                            return 'return'
+                        }
+                        saveButton.click()
+                        commentsData = getCommentsData()
+                        if (!(commentsData instanceof Map)) {
+                            showToast('❌ 未能暂存此页评论')
+                            return 'return'
+                        }
+                        if (display == "block") {
+                            showToast('❎ 取消保存');
+                            hideObsidianModal()
+                            alert('已【暂存此页评论】，由于这次是自定义文件夹保存，请再次手动保存文件。')
                             return 'return'
                         }
                     }
