@@ -221,7 +221,7 @@ export const getTime = async (dom: HTMLElement, scene: string, type?: string): P
     //关注/个人/问题/回答页
     //if (scene == "follow" || scene == "people" || scene == "question" || scene == "answer") {//收藏夹
     //  if (type != "" || type == "article") {
-    const stripTimePrefix = (value: string): string => value.replace(/^发布于\s*/, "").trim()
+    const stripTimePrefix = (value: string): string => value.replace(/^\s*(?:发布于|编辑于)\s*/, "").trim()
     if (scene != "article") {
         const timeDom = dom.closest('.ContentItem')?.querySelector(".ContentItem-time")
         const link = timeDom?.querySelector("a") as HTMLAnchorElement | null
