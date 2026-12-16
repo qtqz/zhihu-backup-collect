@@ -3,6 +3,7 @@
   "version": "0.11.6",
   "description": "将你喜欢的知乎回答/文章/想法保存为 markdown / zip / png",
   "scripts": {
+    "test": "node --test tests",
     "dev": "run-s watch",
     "watch": "webpack --mode development --watch",
     "build:production": "webpack --mode production",
