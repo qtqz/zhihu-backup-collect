@@ -123,11 +123,20 @@ export type TokenBlockquote = {
 
 
 /** 
+ * Represents an item of a list, which may contain nested sub-lists.
+ */
+export type ListItem = {
+    content: TokenTextType[];
+    children?: (TokenUList | TokenOList)[];
+};
+
+
+/** 
  * Represents a token of unordered list.
  */
 export type TokenUList = {
     type: TokenType.UList;
-    content: TokenTextType[][]; // 谢天谢地，知乎List不会嵌套
+    content: ListItem[];
     dom?: HTMLUListElement;
 };
 
@@ -137,7 +146,7 @@ export type TokenUList = {
  */
 export type TokenOList = {
     type: TokenType.Olist;
-    content: TokenTextType[][];
+    content: ListItem[];
     dom?: HTMLOListElement;
 };
 

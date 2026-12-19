@@ -1,5 +1,6 @@
 import {
     type LexType, TokenType, TokenText, TokenTextType, TokenTextCode, TokenTextInlineMath, TokenFootnoteList,
+    type TokenUList, type TokenOList,
 } from "./tokenTypes"
 
 
@@ -23,13 +24,10 @@ export const parser = (input: LexType[]): string[] => {
                 break
             }
 
-            case TokenType.UList: {
-                output.push(token.content.map((item) => `- ${renderRich(item)}`).join("\n"))
-                break
-            }
+            case TokenType.UList:
 
             case TokenType.Olist: {
-                output.push(token.content.map((item, index) => `${index + 1}. ${renderRich(item)}`).join("\n"))
+                output.push(renderList(token))
                 break
             }
 
@@ -142,6 +140,23 @@ export const parser = (input: LexType[]): string[] => {
     }
 
     return output
+}
+
+
+/**
+ * 渲染列表（支持二级及更深层的嵌套列表）。
+ * 子列表相对父列表项缩进 4 个空格，兼容有序/无序列表的 Markdown 语法。
+ */
+const renderList = (token: TokenUList | TokenOList, indent: string = ""): string => {
+    const ordered = token.type === TokenType.Olist
+    return token.content.map((item, index) => {
+        const marker = ordered ? `${index + 1}. ` : "- "
+        let line = `${indent}${marker}${renderRich(item.content)}`
+        if (item.children && item.children.length) {
+            line += "\n" + item.children.map((child) => renderList(child, indent + "    ")).join("\n")
+        }
+        return line
+    }).join("\n")
 }
 
 

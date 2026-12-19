@@ -5,6 +5,7 @@ import type {
     TokenText,
     TokenUList,
     TokenOList,
+    ListItem,
     TokenFigure,
     TokenBlockquote,
     TokenTextPlain,
@@ -274,12 +275,7 @@ export const lexer = (input: NodeListOf<Element> | Element[], type?: string): Le
             }
 
             case "ul": {
-                const childNodes = Array.from(node.querySelectorAll("li"))
-                tokens.push({
-                    type: TokenType.UList,
-                    content: childNodes.map((el) => Tokenize(el)),
-                    dom: node,
-                } as TokenUList)
+                tokens.push(lexList(node, TokenType.UList))
 
                 break
             }
@@ -320,12 +316,7 @@ export const lexer = (input: NodeListOf<Element> | Element[], type?: string): Le
                     } as TokenFootnoteList)
                 } else {
                     // 普通有序列表
-                    const childNodes = Array.from(node.querySelectorAll("li"))
-                    tokens.push({
-                        type: TokenType.Olist,
-                        content: childNodes.map((el) => Tokenize(el)),
-                        dom: node,
-                    } as TokenOList)
+                    tokens.push(lexList(node, TokenType.Olist))
                 }
 
                 break
@@ -387,6 +378,70 @@ export const lexer = (input: NodeListOf<Element> | Element[], type?: string): Le
     //console.log(tokens)
 
     return tokens
+}
+
+
+/**
+ * 解析列表（ul/ol），支持二级列表。
+ * 兼容两种嵌套结构：
+ * 1. 标准结构：<li>内容<ul>...</ul></li>
+ * 2. 知乎常见结构：子列表作为父列表的直接子节点，紧跟在前一个 <li> 之后
+ */
+const lexList = (
+    listEl: Element,
+    type: TokenType.UList | TokenType.Olist
+): TokenUList | TokenOList => {
+    const items: ListItem[] = []
+    let current: ListItem | null = null
+
+    const toListType = (tagName: string): TokenType.UList | TokenType.Olist =>
+        tagName === "ol" ? TokenType.Olist : TokenType.UList
+
+    for (const child of Array.from(listEl.children)) {
+        const tagName = child.tagName.toLowerCase()
+
+        if (tagName === "li") {
+            // 收集 li 内直接归属的子列表（跳过嵌套在更深层列表里的节点）
+            const nestedLists = Array.from(child.querySelectorAll("ul, ol")).filter((el) => {
+                let parent = el.parentElement
+                while (parent && parent !== child) {
+                    const parentTag = parent.tagName.toLowerCase()
+                    if (parentTag === "ul" || parentTag === "ol") return false
+                    parent = parent.parentElement
+                }
+                return parent === child
+            })
+
+            // 生成不含子列表的副本，用于分词 li 自身的行内内容
+            const contentSource = child.cloneNode(true) as Element
+            contentSource.querySelectorAll("ul, ol").forEach((el) => el.remove())
+
+            const item: ListItem = {
+                content: Tokenize(contentSource),
+                children: nestedLists.map((el) =>
+                    lexList(el, toListType(el.tagName.toLowerCase()))
+                ),
+            }
+            items.push(item)
+            current = item
+        } else if ((tagName === "ul" || tagName === "ol") && current) {
+            // 子列表作为父列表的直接子节点，归属到前一个列表项
+            current.children!.push(lexList(child, toListType(tagName)))
+        }
+    }
+
+    if (type === TokenType.Olist) {
+        return {
+            type: TokenType.Olist,
+            content: items,
+            dom: listEl as HTMLOListElement,
+        } as TokenOList
+    }
+    return {
+        type: TokenType.UList,
+        content: items,
+        dom: listEl as HTMLUListElement,
+    } as TokenUList
 }
 
 
