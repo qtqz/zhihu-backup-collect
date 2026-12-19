@@ -570,9 +570,8 @@ async function loadLastSelection(): Promise<void> {
         const saved = loadDirectorySelection();
         currentSelectedPath = saved.selectedPath || '';
         /* if (currentSelectedPath != rootHandle.name) { */
-        // 更新UI显示，高亮显示
+        // 更新UI显示
         updateSelectedFolderInfo(currentSelectedPath);
-        updateFolderHighlight(currentSelectedPath);
         /* }
         else {
             updateSelectedFolderInfo('');
@@ -581,6 +580,9 @@ async function loadLastSelection(): Promise<void> {
 
         // 打开一次后，可能不需要更新了
         await updateFolderStructure();
+
+        // 重建文件夹结构后再高亮，确保目标节点已存在
+        updateFolderHighlight(currentSelectedPath);
 
         // 启用确认按钮
         enableConfirmButton();
@@ -794,7 +796,7 @@ async function selectObsidianVaultInternal(): Promise<FileSystemDirectoryHandle 
             mode: "readwrite",
         });
         return dirHandle;
-    } catch (err) {
+    } catch (err : any) {
         if (err.name !== "AbortError") {
             console.error("选择目录失败:", err);
         }
