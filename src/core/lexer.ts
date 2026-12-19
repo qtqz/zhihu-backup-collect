@@ -291,10 +291,27 @@ export const lexer = (input: NodeListOf<Element> | Element[], type?: string): Le
                     const items: FootnoteItem[] = childNodes.map((li) => {
                         // 提取脚注编号，从 id="ref_1" 中提取 "1"
                         const id = li.id.replace('ref_', '')
-                        // 提取脚注内容，跳过返回链接，只取 span 中的文本
-                        const span = li.querySelector('span')
-                        const content = span ? span.textContent || '' : li.textContent || ''
-                        return { id, content: content.trim() }
+                        // 提取脚注内容：去掉返回正文的锚点链接，再对整个条目分词，
+                        // 这样 span 之后的参考链接也会被保留
+                        const contentSource = li.cloneNode(true) as Element
+                        contentSource.querySelectorAll(
+                            'a.ReferenceList-backLink, a.ReferenceList-back, a[data-reference-link="true"], a[href^="#ref_"]'
+                        ).forEach(a => a.remove())
+                        const contentTokens = Tokenize(contentSource)
+                        while (contentTokens.length > 0 && contentTokens[0].type === TokenType.PlainText) {
+                            const first = contentTokens[0] as TokenTextPlain
+                            first.text = first.text.replace(/^[\s\u00a0]+/, '')
+                            if (first.text) break
+                            contentTokens.shift()
+                        }
+                        while (contentTokens.length > 0 && contentTokens[contentTokens.length - 1].type === TokenType.PlainText) {
+                            const last = contentTokens[contentTokens.length - 1] as TokenTextPlain
+                            last.text = last.text.replace(/[\s\u00a0]+$/, '')
+                            if (last.text) break
+                            contentTokens.pop()
+                        }
+                        const content = contentSource.textContent || ''
+                        return { id, content: content.trim(), tokens: contentTokens }
                     })
                     tokens.push({
                         type: TokenType.FootnoteList,

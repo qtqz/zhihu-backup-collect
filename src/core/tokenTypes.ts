@@ -244,7 +244,8 @@ export type TokenVideo = {
  */
 export type FootnoteItem = {
     id: string; // 如 "1", "2"
-    content: string; // 脚注内容
+    content: string; // 脚注内容（纯文本，作为降级内容）
+    tokens?: TokenTextType[]; // 脚注的行内 Token，保留其中的链接等格式
 };
 
 /**

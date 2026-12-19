@@ -132,8 +132,8 @@ export const parser = (input: LexType[]): string[] => {
 
             case TokenType.FootnoteList: {
                 // 渲染脚注定义列表
-                const footnotes = (token as TokenFootnoteList).items.map(item => 
-                    `[^${item.id}]: ${item.content || ""}`
+                const footnotes = (token as TokenFootnoteList).items.map(item =>
+                    `[^${item.id}]: ${item.tokens ? renderRich(item.tokens) : item.content || ""}`
                 )
                 output.push(footnotes.join("\n"))
                 break

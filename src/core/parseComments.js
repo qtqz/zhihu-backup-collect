@@ -434,7 +434,7 @@ function ZhihuLink2NormalLink(link) {
                 return target
             }
         }
-        return url.hash ? url.hash : link
+        return link
     } catch {
         return link
     }

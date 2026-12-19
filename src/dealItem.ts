@@ -33,7 +33,7 @@ function detectScene(): string | null {
     return scene
 }
 
-function detectType(dom: HTMLElement, bt?: string, ev?: Event): string | null {
+function detectType(dom: HTMLElement, bt?: string, ev?: Event): string | undefined {
     //ContentItem
     let type
     if (dom.closest('.AnswerItem')) type = "answer"
@@ -73,7 +73,7 @@ function detectType(dom: HTMLElement, bt?: string, ev?: Event): string | null {
     return type
 }
 
-export default async (dom: HTMLElement, button?: string, event?: Event): Promise<DealItemResult> => {
+export default async (dom: HTMLElement, button?: string, event?: Event): Promise<DealItemResult | undefined> => {
     //console.log(dom)
     //确认场景
     let scene = detectScene()
@@ -109,7 +109,7 @@ export default async (dom: HTMLElement, button?: string, event?: Event): Promise
     remark ? remark = "_" + remark : 0
 
     if (button == 'png') {
-        const imgs = dom.querySelectorAll('figure img')
+        const imgs = dom.querySelectorAll<HTMLImageElement>('figure img')
         let noload
         imgs.forEach((i: HTMLImageElement) => {
             if (i.src.match(/data\:image\/svg\+xml;.*><\/svg>/)) noload = 1
@@ -428,10 +428,9 @@ export default async (dom: HTMLElement, button?: string, event?: Event): Promise
             zip.file("comments.md", commentText)
 
         zip.file("index.md", getFrontmatter() + (TOC ? TOC.join("\n\n") + '\n\n' : '') + md.join("\n\n"))
-    }
-
-    return {
-        zip,
-        title: getFilename()
+        return {
+            zip,
+            title: getFilename()
+        }
     }
 }

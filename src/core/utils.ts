@@ -3,7 +3,7 @@ import type { AuthorType } from "./types"
 const textOf = (element: Element | null | undefined): string =>
     element?.textContent?.trim() || ""
 
-const parseJsonObject = (value: string | null): Record<string, any> | null => {
+const parseJsonObject = (value: string | null | undefined): Record<string, any> | null => {
     if (!value) return null
     try {
         const parsed = JSON.parse(value)
@@ -64,7 +64,7 @@ export const ZhihuLink2NormalLink = (link: string): string => {
                 return target
             }
         }
-        return url.hash ? url.hash : link
+        return link
     } catch {
         return link
     }
