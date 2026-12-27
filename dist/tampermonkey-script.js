@@ -2,7 +2,7 @@
 // @name         知乎备份剪藏
 // @namespace    qtqz
 // @source       https://github.com/qtqz/zhihu-backup-collect
-// @version      0.12.0
+// @version      0.12.1
 // @description  将你喜欢的知乎回答/文章/想法保存为 markdown / zip / png
 // @author       qtqz
 // @match        https://www.zhihu.com/follow
@@ -26,6 +26,8 @@
 /** 
 ## Changelog
 
+* 0.12.1（2026-12-27）:
+    - 修复无法保存想法中图片的问题
 * 0.12.0（2026-12-23）:
     - 修复导出文件名中年份首位被截掉的问题
     - 修复折叠带目录内容后按钮仍然显示的问题
@@ -42,10 +44,7 @@
     - 修复突然无法输入备注的问题
 * 0.11.3（2025-12-04）:
     - 修复一大堆关于公式的问题
-    - 修复脚注不能用的问题
-    - 跳过更多空白段落
-* 0.11.0（2025-12-03）:
-    - *...
+    - 修复脚注不能用的问题...
 ...
 
  */
@@ -2741,6 +2740,38 @@ const getLocation = (dom, scene, type) => {
 
 
 
+/**
+ * 想法配图：旧版放在 .PinItem-remainContentRichText 中，
+ * 新版（个人页/想法页）改为独立的 RichText 缩略图列表容器，图片带有 data-thumbnail-image。
+ */
+const PIN_IMAGE_SELECTOR = [
+    '[data-thumbnail-list-container] img',
+    'img[data-thumbnail-image]',
+    'img.Image-Preview',
+    '.PinItem-remainContentRichText img',
+].join(',');
+const isInPinComments = (img) => !!img.closest('.Comments-container, .CommentContent');
+const collectPinFigures = (scope, exclude) => {
+    if (!scope)
+        return [];
+    const figures = [];
+    const seen = new Set();
+    scope.querySelectorAll(PIN_IMAGE_SELECTOR).forEach((img) => {
+        if (isInPinComments(img) || exclude?.(img))
+            return;
+        const src = img.getAttribute("data-original") || img.getAttribute("src") || "";
+        if (!src || seen.has(src))
+            return;
+        seen.add(src);
+        figures.push({
+            type: _core_tokenTypes__WEBPACK_IMPORTED_MODULE_1__/* .TokenType */ .k.Figure,
+            src,
+            local: false,
+            dom: img,
+        });
+    });
+    return figures;
+};
 function detectScene() {
     const pathname = location.pathname;
     let scene = null;
@@ -3006,9 +3037,13 @@ function detectType(dom, bt, ev) {
     const pinItem = dom.closest('.PinItem');
     const originPin = pinItem?.querySelector(".PinItem-content-originpin");
     if (type == "pin" && originPin) {
-        const dom2 = originPin.querySelector(".RichText");
-        if (dom2) {
-            const lex2 = (0,_core_lexer__WEBPACK_IMPORTED_MODULE_0__/* .lexer */ .l)(dom2.childNodes, type);
+        // 源正文优先取 .RichContent-inner 中的 RichText，避免新版图片容器（同样是 .RichText）被当成正文
+        const dom2 = originPin.querySelector(".RichContent-inner .RichText") ||
+            originPin.querySelector(".RichText");
+        const lex2 = dom2 ? (0,_core_lexer__WEBPACK_IMPORTED_MODULE_0__/* .lexer */ .l)(dom2.childNodes, type) : [];
+        // 源想法的配图
+        lex2.push(...collectPinFigures(originPin));
+        if (lex2.length > 0) {
             //markdown = markdown.concat(parser(lex2).map((l) => "> " + l))
             originPinMD.push('\n\n' + (0,_core_parser__WEBPACK_IMPORTED_MODULE_2__/* .parser */ .K)(lex2).map((l) => "> " + l).join("\n> \n"));
         }
@@ -3024,19 +3059,8 @@ function detectType(dom, bt, ev) {
                         text: '**' + (pinTitle.textContent || "") + '**'
                     }]
             });
-        if (pinItem?.querySelector(".PinItem-remainContentRichText")) {
-            const imgs = pinItem.querySelectorAll(".PinItem-remainContentRichText img");
-            imgs.forEach((img) => {
-                const src = img.getAttribute("data-original") || img.getAttribute("data-actualsrc");
-                if (!src)
-                    return;
-                lex.push({
-                    type: _core_tokenTypes__WEBPACK_IMPORTED_MODULE_1__/* .TokenType */ .k.Figure,
-                    src,
-                    local: false,
-                });
-            });
-        }
+        // 当前想法的配图（排除转发内容中的源想法图片和评论区图片）
+        lex.push(...collectPinFigures(pinItem, (img) => !!img.closest('.PinItem-content-originpin')));
     }
     //解析评论
     let commentText = '';

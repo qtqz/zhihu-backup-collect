@@ -15,6 +15,42 @@ interface DealItemResult {
     authorId?: string;
 }
 
+/**
+ * 想法配图：旧版放在 .PinItem-remainContentRichText 中，
+ * 新版（个人页/想法页）改为独立的 RichText 缩略图列表容器，图片带有 data-thumbnail-image。
+ */
+const PIN_IMAGE_SELECTOR = [
+    '[data-thumbnail-list-container] img',
+    'img[data-thumbnail-image]',
+    'img.Image-Preview',
+    '.PinItem-remainContentRichText img',
+].join(',')
+
+const isInPinComments = (img: Element): boolean =>
+    !!img.closest('.Comments-container, .CommentContent')
+
+const collectPinFigures = (
+    scope: Element | null | undefined,
+    exclude?: (img: HTMLImageElement) => boolean
+): TokenFigure[] => {
+    if (!scope) return []
+    const figures: TokenFigure[] = []
+    const seen = new Set<string>()
+    scope.querySelectorAll<HTMLImageElement>(PIN_IMAGE_SELECTOR).forEach((img) => {
+        if (isInPinComments(img) || exclude?.(img)) return
+        const src = img.getAttribute("data-original") || img.getAttribute("src") || ""
+        if (!src || seen.has(src)) return
+        seen.add(src)
+        figures.push({
+            type: TokenType.Figure,
+            src,
+            local: false,
+            dom: img,
+        } as TokenFigure)
+    })
+    return figures
+}
+
 function detectScene(): string | null {
     const pathname = location.pathname
     let scene: string | null = null
@@ -264,9 +300,13 @@ export default async (dom: HTMLElement, button?: string, event?: Event): Promise
     const pinItem = dom.closest('.PinItem')
     const originPin = pinItem?.querySelector(".PinItem-content-originpin")
     if (type == "pin" && originPin) {
-        const dom2 = originPin.querySelector(".RichText")
-        if (dom2) {
-            const lex2 = lexer(dom2.childNodes as NodeListOf<Element>, type)
+        // 源正文优先取 .RichContent-inner 中的 RichText，避免新版图片容器（同样是 .RichText）被当成正文
+        const dom2 = originPin.querySelector(".RichContent-inner .RichText") ||
+            originPin.querySelector(".RichText")
+        const lex2 = dom2 ? lexer(dom2.childNodes as NodeListOf<Element>, type) : []
+        // 源想法的配图
+        lex2.push(...collectPinFigures(originPin))
+        if (lex2.length > 0) {
             //markdown = markdown.concat(parser(lex2).map((l) => "> " + l))
             originPinMD.push('\n\n' + parser(lex2).map((l) => "> " + l).join("\n> \n"))
         }
@@ -283,18 +323,8 @@ export default async (dom: HTMLElement, button?: string, event?: Event): Promise
                     text: '**' + (pinTitle.textContent || "") + '**'
                 }]
             })
-        if (pinItem?.querySelector(".PinItem-remainContentRichText")) {
-            const imgs = pinItem.querySelectorAll(".PinItem-remainContentRichText img")
-            imgs.forEach((img) => {
-                const src = img.getAttribute("data-original") || img.getAttribute("data-actualsrc")
-                if (!src) return
-                lex.push({
-                    type: TokenType.Figure,
-                    src,
-                    local: false,
-                } as TokenFigure)
-            })
-        }
+        // 当前想法的配图（排除转发内容中的源想法图片和评论区图片）
+        lex.push(...collectPinFigures(pinItem, (img) => !!img.closest('.PinItem-content-originpin')))
     }
 
 
