@@ -16,6 +16,8 @@ let obsidianModal: HTMLElement | null = null;
 let selectedVaultHandle: FileSystemDirectoryHandle | null = null; // 存储选择的文件夹
 let rootVaultHandle: FileSystemDirectoryHandle | null = null; // 存储最初选择的根文件夹
 let currentSelectedPath: string = ''; // 存储当前选择的相对路径
+let attachmentSelectionMode: boolean = false; // 是否处于选择附件文件夹的临时模式
+let customAttachmentPath: string | null = null; // 自定义附件目录（相对存储库根目录）；null 表示默认（文章目录/assets）
 
 // 扩展 FileSystemDirectoryHandle 类型以包含必要的方法
 declare global {
@@ -73,13 +75,23 @@ function injectObsidianModal(): void {
                             选择文件夹
                         </button>
                     </div>
+                    <div id="attachment-selection-row" class="attachment-selection" style="display: none;">
+                        <div id="attachment-location-info" class="attachment-location-info">附件位置：默认</div>
+                        <button id="change-attachment-btn" type="button" class="mini-btn">更改</button>
+                        <button id="reset-attachment-btn" type="button" class="mini-btn secondary-btn">恢复默认</button>
+                    </div>
+                    <div id="attachment-selecting-bar" class="attachment-selecting-bar" style="display: none;">
+                        <span>正在选择附件文件夹：请点击下方目录树中的目标文件夹</span>
+                        <button id="cancel-attachment-select-btn" type="button" class="mini-btn secondary-btn">取消</button>
+                    </div>
                     <div class="folder-structure" id="folder-structure">
                         <!-- 文件夹结构将在这里显示 -->
                     </div>
                     <div class="user-notes">
                         <ul>
                             <li>首次使用需要选择您的存储库文件夹，如果您有 Obsidian，可以选择您的 Obsidian 仓库目录。建议专门建立一个存储库文件夹存放内容，避免与现有笔记混合</li>
-                            <li>选择后可以点击任意子文件夹作为保存位置，便于分类保存。已过滤掉了长度超过25字符的文件夹，以及 assets 文件夹。鼠标移到保存选项，会浮现出详细说明</li>
+                            <li>选择后可以点击任意子文件夹作为保存位置，便于分类保存。已过滤掉了长度超过25字符的文件夹；assets 文件夹仅在选择附件位置时显示。鼠标移到保存选项，会浮现出详细说明</li>
+                            <li>在“ZIP共同解包”模式下，可以点击“更改”为附件单独指定存储库内的文件夹；默认保存在文章目录下的 assets 文件夹</li>
                             <li>授权一次后，下次使用会自动记住您的选择。关闭所有页面后，下次打开可能需要重新授权，选择始终允许即可</li>
                             <li>使用此功能时，请确保此程序是从可信的来源获取的，并定期备份您的文件</li>
                             <li><a href="https://github.com/qtqz/zhihu-backup-collect" target="_blank" style="color: inherit!important;">点击前往项目主页，阅读更多内容/支持我</a></li>
@@ -135,6 +147,7 @@ function injectObsidianModal(): void {
             overflow: hidden;
             display: flex;
             flex-direction: column;
+            transition: height 0.25s ease;
         }
         
         #zhihu-obsidian-modal .modal-header {
@@ -221,6 +234,78 @@ function injectObsidianModal(): void {
             cursor: not-allowed;
         }
         
+        #zhihu-obsidian-modal .attachment-selection {
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        #zhihu-obsidian-modal .attachment-location-info {
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            padding: 8px 10px;
+            color: black;
+            font-size: 13px;
+            flex: 1;
+            word-break: break-all;
+        }
+        
+        #zhihu-obsidian-modal .mini-btn {
+            background-color: rgb(23, 114, 246);
+            color: white;
+            border: 1px solid rgb(23, 114, 246);
+            padding: 8px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+        
+        #zhihu-obsidian-modal .mini-btn:hover:not(:disabled) {
+            background-color: rgb(21, 101, 217);
+        }
+        
+        #zhihu-obsidian-modal .mini-btn:disabled {
+            background-color: #ccc;
+            border-color: #ccc;
+            cursor: not-allowed;
+        }
+        
+        #zhihu-obsidian-modal .secondary-btn {
+            background-color: white;
+            color: rgb(23, 114, 246);
+        }
+        
+        #zhihu-obsidian-modal .secondary-btn:hover:not(:disabled) {
+            background-color: rgb(221, 232, 249);
+        }
+        
+        #zhihu-obsidian-modal .attachment-selecting-bar {
+            margin-bottom: 12px;
+            background-color: #fff7e6;
+            border: 1px solid #f0b429;
+            border-radius: 4px;
+            padding: 8px 10px;
+            font-size: 13px;
+            color: #7a4f01;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        
+        #zhihu-obsidian-modal .attachment-selecting-bar span {
+            flex: 1;
+            line-height: 1.4;
+        }
+        
+        #zhihu-obsidian-modal .folder-structure.attachment-selecting {
+            border-color: rgb(23, 114, 246);
+            box-shadow: 0 0 0 1px rgba(23, 114, 246, 0.25) inset;
+        }
+        
         #zhihu-obsidian-modal .folder-structure {
             background-color: #f8f9fa;
             border: 1px solid #dee2e6;
@@ -250,6 +335,14 @@ function injectObsidianModal(): void {
         #zhihu-obsidian-modal .folder-item.selected {
             background-color: rgb(221, 232, 249);
             font-weight: bold;
+        }
+        
+        #zhihu-obsidian-modal .folder-item.assets-folder {
+            display: none;
+        }
+        
+        #zhihu-obsidian-modal .folder-structure.attachment-selecting .folder-item.assets-folder {
+            display: block;
         }
         
         #zhihu-obsidian-modal .modal-footer {
@@ -372,6 +465,7 @@ function bindOptionButtons(): void {
                 saveSelectedOption(buttonText);
                 console.log('选中选项:', buttonText);
             }
+            updateAttachmentLocationUI();
         });
     });
 }
@@ -434,6 +528,7 @@ function restoreButtonSelection(): void {
         const buttonText = targetButton.getAttribute('data-text');
         console.log('恢复选中状态:', buttonText);
     }
+    updateAttachmentLocationUI();
 }
 
 /**
@@ -461,6 +556,9 @@ function bindModalEvents(): void {
             if (selectedVaultHandle) {
                 rootVaultHandle = selectedVaultHandle; // 保存根路径
                 currentSelectedPath = ''; // 重置为根路径
+                attachmentSelectionMode = false;
+                setCustomAttachmentPath(null); // 更换存储库后，旧的自定义附件路径不再适用
+                saveDirectorySelection(selectedVaultHandle.name, '');
 
                 // 保存到IndexedDB
                 await fileHandleManager.saveRootFolderHandle(selectedVaultHandle);
@@ -477,6 +575,31 @@ function bindModalEvents(): void {
         } catch (error) {
             console.error('选择文件夹失败:', error);
         }
+    });
+
+    // 附件位置：进入/退出临时选择模式、恢复默认
+    const changeAttachmentBtn = obsidianModal.querySelector('#change-attachment-btn');
+    changeAttachmentBtn?.addEventListener('click', () => {
+        if (!rootVaultHandle) return;
+        attachmentSelectionMode = true;
+        clearFolderHighlight();
+        updateAttachmentLocationUI();
+    });
+
+    const resetAttachmentBtn = obsidianModal.querySelector('#reset-attachment-btn');
+    resetAttachmentBtn?.addEventListener('click', () => {
+        attachmentSelectionMode = false;
+        setCustomAttachmentPath(null);
+        updateAttachmentLocationUI();
+        updateFolderHighlight(currentSelectedPath);
+    });
+
+    const cancelAttachmentSelectBtn = obsidianModal.querySelector('#cancel-attachment-select-btn');
+    cancelAttachmentSelectBtn?.addEventListener('click', () => {
+        if (!attachmentSelectionMode) return;
+        attachmentSelectionMode = false;
+        updateAttachmentLocationUI();
+        updateFolderHighlight(currentSelectedPath);
     });
 
     // 确认保存按钮的事件监听器将在 selectObsidianVault 函数中动态添加
@@ -532,6 +655,8 @@ export function hideObsidianModal(): void {
  */
 async function loadLastSelection(): Promise<void> {
     console.log('尝试恢复文件夹访问权限...');
+    attachmentSelectionMode = false;
+    customAttachmentPath = loadCustomAttachmentPath();
 
     // 显示加载状态
     const structureElement = obsidianModal?.querySelector('#folder-structure') as HTMLElement;
@@ -606,10 +731,157 @@ async function loadLastSelection(): Promise<void> {
                 </div>
             `;
         }
+        updateAttachmentLocationUI();
     }
 }
 
 // ============= 3. 辅助函数 =============
+
+/**
+ * 获取当前选中的保存模式
+ */
+function getSelectedOption(): string | null {
+    const selectedButton = obsidianModal?.querySelector('.option-btn.selected');
+    return selectedButton?.getAttribute('data-text') || null;
+}
+
+/**
+ * 去掉目录树中的所有选中高亮
+ */
+function clearFolderHighlight(): void {
+    const structureElement = obsidianModal?.querySelector('#folder-structure') as HTMLElement;
+    if (!structureElement) return;
+    structureElement.querySelectorAll('.folder-item').forEach(item => item.classList.remove('selected'));
+}
+
+/**
+ * 格式化用于显示的路径（相对存储库根目录）
+ */
+function formatPathFromRoot(rootName: string, relativePath: string): string {
+    return relativePath ? `${rootName}/${relativePath}` : rootName;
+}
+
+let modalHeightTimer: number | null = null;
+
+/**
+ * 执行会改变弹窗高度的 DOM 更新，并为弹窗高度变化添加平滑过渡
+ */
+function animateModalHeight(update: () => void): void {
+    const content = obsidianModal?.querySelector('.modal-content') as HTMLElement | null;
+    const isVisible = !!content && content.getClientRects().length > 0;
+    if (!content || !isVisible) {
+        update();
+        return;
+    }
+
+    if (modalHeightTimer !== null) {
+        clearTimeout(modalHeightTimer);
+        modalHeightTimer = null;
+    }
+
+    content.style.height = '';
+    const startHeight = content.getBoundingClientRect().height;
+
+    update();
+
+    const endHeight = content.getBoundingClientRect().height;
+    if (Math.abs(endHeight - startHeight) < 1) {
+        content.style.height = '';
+        return;
+    }
+
+    // 先固定为旧高度，再过渡到新高度，结束后恢复自适应高度
+    content.style.transition = 'none';
+    content.style.height = `${startHeight}px`;
+    void content.offsetHeight;
+    content.style.transition = '';
+    content.style.height = `${endHeight}px`;
+
+    modalHeightTimer = window.setTimeout(() => {
+        content.style.height = '';
+        modalHeightTimer = null;
+    }, 260);
+}
+
+/**
+ * 更新附件位置设置行（仅 zip-common 显示）
+ */
+function updateAttachmentLocationUI(): void {
+    animateModalHeight(() => {
+        applyAttachmentLocationUI();
+    });
+}
+
+function applyAttachmentLocationUI(): void {
+    const row = obsidianModal?.querySelector('#attachment-selection-row') as HTMLElement | null;
+    if (!row) return;
+
+    const isZipCommon = getSelectedOption() === 'zip-common';
+    const selectingBar = obsidianModal?.querySelector('#attachment-selecting-bar') as HTMLElement | null;
+    const structureElement = obsidianModal?.querySelector('#folder-structure') as HTMLElement | null;
+
+    if (!isZipCommon) {
+        if (attachmentSelectionMode) {
+            attachmentSelectionMode = false;
+            updateFolderHighlight(currentSelectedPath);
+        }
+        row.style.display = 'none';
+        if (selectingBar) selectingBar.style.display = 'none';
+        structureElement?.classList.remove('attachment-selecting');
+        return;
+    }
+
+    row.style.display = 'flex';
+
+    const infoElement = obsidianModal?.querySelector('#attachment-location-info') as HTMLElement | null;
+    const changeBtn = obsidianModal?.querySelector('#change-attachment-btn') as HTMLButtonElement | null;
+    const resetBtn = obsidianModal?.querySelector('#reset-attachment-btn') as HTMLElement | null;
+
+    const hasRoot = !!rootVaultHandle;
+    let infoText = '附件位置：请先选择存储库文件夹';
+
+    if (hasRoot && rootVaultHandle) {
+        const rootName = rootVaultHandle.name;
+        const customDisplay = customAttachmentPath !== null
+            ? formatPathFromRoot(rootName, customAttachmentPath)
+            : null;
+        const defaultBase = formatPathFromRoot(rootName, currentSelectedPath);
+
+        if (attachmentSelectionMode) {
+            infoText = customDisplay
+                ? `附件位置：当前为 ${customDisplay}，请点击目录树更换`
+                : `附件位置：默认（${defaultBase}/assets），请点击目录树更换`;
+        } else if (customDisplay) {
+            infoText = `附件位置：${customDisplay}`;
+        } else {
+            infoText = `附件位置：默认（${defaultBase}/assets）`;
+        }
+    }
+
+    if (infoElement) infoElement.textContent = infoText;
+    if (changeBtn) {
+        changeBtn.disabled = !hasRoot || attachmentSelectionMode;
+        changeBtn.textContent = attachmentSelectionMode ? '选择中…' : '更改';
+    }
+    if (resetBtn) {
+        resetBtn.style.display = (customAttachmentPath !== null && !attachmentSelectionMode) ? '' : 'none';
+    }
+    if (selectingBar) selectingBar.style.display = attachmentSelectionMode ? 'flex' : 'none';
+    structureElement?.classList.toggle('attachment-selecting', attachmentSelectionMode);
+}
+
+/**
+ * 设置自定义附件目录并持久化；传 null 表示恢复默认
+ */
+function setCustomAttachmentPath(path: string | null): void {
+    customAttachmentPath = path;
+    saveObsidianConfig({ attachmentPath: path === null ? undefined : path });
+}
+
+function loadCustomAttachmentPath(): string | null {
+    const config = loadObsidianConfig();
+    return typeof config.attachmentPath === 'string' ? config.attachmentPath : null;
+}
 
 /**
  * 更新选中的文件夹信息显示
@@ -627,6 +899,7 @@ function updateSelectedFolderInfo(customPath?: string): void {
         }
         infoElement.textContent = `已选择: ${displayPath}`;
     }
+    updateAttachmentLocationUI();
 }
 
 /**
@@ -667,18 +940,27 @@ async function updateFolderStructure(): Promise<void> {
     if (!structureElement || !rootVaultHandle) return;
 
     try {
-        // 清除之前的事件监听器
-        structureElement.innerHTML = '';
+        // 先在离屏容器中构建，完成后一次性替换，避免逐级展开时高度闪烁
+        const container = document.createElement('div');
 
         // 创建根文件夹显示（始终从根文件夹开始）
         const rootElement = createFolderElement(rootVaultHandle.name, rootVaultHandle, '');
-        structureElement.appendChild(rootElement);
+        container.appendChild(rootElement);
 
         // 添加子文件夹（从根文件夹开始展开）
-        await addSubFolders(structureElement, rootVaultHandle, '', 4);
+        await addSubFolders(container, rootVaultHandle, '', 4);
+
+        animateModalHeight(() => {
+            structureElement.innerHTML = '';
+            while (container.firstChild) {
+                structureElement.appendChild(container.firstChild);
+            }
+        });
 
     } catch (error) {
-        structureElement.innerHTML = '<div class="error">无法读取文件夹结构</div>';
+        animateModalHeight(() => {
+            structureElement.innerHTML = '<div class="error">无法读取文件夹结构</div>';
+        });
     }
 }
 
@@ -708,7 +990,8 @@ async function addSubFolders(
     dirHandle: FileSystemDirectoryHandle,
     currentPath: string,
     maxDepth: number,
-    indent: string = ''
+    indent: string = '',
+    hiddenByAssets: boolean = false
 ): Promise<void> {
     if (maxDepth <= 0) return;
 
@@ -719,19 +1002,28 @@ async function addSubFolders(
             entries.push({ name, handle });
         }
 
-        // 只筛选出文件夹，并过滤掉名称长度超过25字符的文件夹
+        // 只筛选文件夹；名称长度超过25字符的始终过滤
         const folders = entries.filter(entry =>
             entry.handle.kind === 'directory' &&
-            entry.name.length <= 25 &&
-            entry.name !== 'assets'
+            entry.name.length <= 25
         );
 
-        // 限制显示条目数量
-        const limitedFolders = folders.slice(0, 20);
+        // assets 文件夹平时隐藏，仅在 zip-common 选择附件位置时显示；不占用普通文件夹的20个展示上限
+        const normalFolders = folders.filter(entry => entry.name !== 'assets');
+        const assetsFolders = folders.filter(entry => entry.name === 'assets');
 
-        for (const { name, handle } of limitedFolders) {
+        // 限制显示条目数量
+        const limitedFolders = normalFolders.slice(0, 20);
+        const visibleFolders = [...limitedFolders, ...assetsFolders];
+
+        for (const { name, handle } of visibleFolders) {
             const fullPath = currentPath ? `${currentPath}/${name}` : name;
             const folderElement = createFolderElement(name, handle as FileSystemDirectoryHandle, fullPath);
+            const hideAsAssets = hiddenByAssets || name === 'assets';
+
+            if (hideAsAssets) {
+                folderElement.classList.add('assets-folder');
+            }
 
             // 添加缩进（增加每一级的缩进量）
             folderElement.style.paddingLeft = `${indent.length * 20 + 20}px`;
@@ -740,13 +1032,13 @@ async function addSubFolders(
 
             // 递归添加子文件夹
             if (maxDepth > 1) {
-                await addSubFolders(container, handle as FileSystemDirectoryHandle, fullPath, maxDepth - 1, indent + ' ');
+                await addSubFolders(container, handle as FileSystemDirectoryHandle, fullPath, maxDepth - 1, indent + ' ', hideAsAssets);
             }
         }
 
-        if (folders.length > 20) {
+        if (normalFolders.length > 20) {
             const moreElement = document.createElement('div');
-            moreElement.textContent = indent + `... 还有 ${folders.length - 20} 个文件夹`;
+            moreElement.textContent = indent + `... 还有 ${normalFolders.length - 20} 个文件夹`;
             moreElement.style.paddingLeft = `${indent.length * 20 + 20}px`;
             moreElement.style.color = '#666';
             container.appendChild(moreElement);
@@ -761,6 +1053,16 @@ async function addSubFolders(
  * 点击后选择文件夹
  */
 async function selectFolder(handle: FileSystemDirectoryHandle, path: string): Promise<void> {
+    // 临时模式：本次点击用于选择附件文件夹，不改变文章的保存位置
+    if (attachmentSelectionMode) {
+        attachmentSelectionMode = false;
+        setCustomAttachmentPath(path);
+        updateAttachmentLocationUI();
+        updateFolderHighlight(currentSelectedPath);
+        console.log('已选择附件文件夹:', path || '(根目录)');
+        return;
+    }
+
     // 更新全局变量
     selectedVaultHandle = handle;
     currentSelectedPath = path;
@@ -1009,6 +1311,8 @@ export interface ObsidianConfig {
     vaultHandle?: FileSystemDirectoryHandle;
     /** 附件文件夹名称 */
     attachmentFolder: string;
+    /** 自定义附件目录（相对存储库根目录）；不设置表示默认保存在文章目录下的 assets */
+    attachmentPath?: string;
     /** 上次选择的根目录名称 */
     lastRootName?: string;
     /** 上次选择的相对路径 */
@@ -1026,6 +1330,7 @@ function loadObsidianConfig(): ObsidianConfig {
             if (parsed && typeof parsed === "object") {
                 return {
                     attachmentFolder: typeof parsed.attachmentFolder === "string" ? parsed.attachmentFolder : "assets",
+                    attachmentPath: typeof parsed.attachmentPath === "string" ? parsed.attachmentPath : undefined,
                     lastRootName: typeof parsed.lastRootName === "string" ? parsed.lastRootName : undefined,
                     lastSelectedPath: typeof parsed.lastSelectedPath === "string" ? parsed.lastSelectedPath : undefined,
                 };
@@ -1284,7 +1589,21 @@ export async function saveFile(result: SaveResult, saveType: SaveType): Promise<
         }
 
         try {
-            await unpackZipCommon(result.zip, result.title, finalHandle);
+            const rootHandle = rootVaultHandle || fileHandleManager.getRootFolder();
+            if (!rootHandle) throw new Error('未找到存储库根文件夹');
+
+            // 默认附件目录在文章目录下的 assets；自定义附件目录相对存储库根目录
+            let assetsDirHandle: FileSystemDirectoryHandle;
+            let assetsLinkPrefix: string;
+            if (customAttachmentPath === null) {
+                assetsDirHandle = await finalHandle.getDirectoryHandle('assets', { create: true });
+                assetsLinkPrefix = './assets/';
+            } else {
+                assetsDirHandle = await resolveDirectoryByRelativePath(rootHandle, customAttachmentPath, true);
+                assetsLinkPrefix = buildRelativeLinkPrefix(currentSelectedPath || '', customAttachmentPath);
+            }
+
+            await unpackZipCommon(result.zip, result.title, finalHandle, assetsDirHandle, assetsLinkPrefix);
             console.log(`成功共同解包ZIP文件: ${result.title}`);
             showToast('✅ 保存成功');
         } catch (error) {
@@ -1351,28 +1670,69 @@ export async function saveFile(result: SaveResult, saveType: SaveType): Promise<
 }
 
 
+function splitRelativePath(relativePath: string): string[] {
+    return relativePath.split('/').filter(segment => segment.length > 0);
+}
+
+/**
+ * 计算从 md 所在目录指向附件目录的相对链接前缀（带结尾斜杠）
+ * @param fromPath 文章目录相对存储库根目录的路径
+ * @param toPath 附件目录相对存储库根目录的路径
+ */
+function buildRelativeLinkPrefix(fromPath: string, toPath: string): string {
+    const fromSegments = splitRelativePath(fromPath);
+    const toSegments = splitRelativePath(toPath);
+
+    let common = 0;
+    while (
+        common < fromSegments.length &&
+        common < toSegments.length &&
+        fromSegments[common] === toSegments[common]
+    ) {
+        common++;
+    }
+
+    const upSegments = fromSegments.length - common;
+    const downSegments = toSegments.slice(common);
+
+    const upPart = upSegments > 0 ? '../'.repeat(upSegments) : './';
+    const downPart = downSegments.length > 0
+        ? `${downSegments.map(segment => encodeURIComponent(segment)).join('/')}/`
+        : '';
+    return upPart + downPart;
+}
+
+/**
+ * 沿相对存储库根目录的路径逐级获取/创建目录句柄
+ */
+async function resolveDirectoryByRelativePath(
+    rootHandle: FileSystemDirectoryHandle,
+    relativePath: string,
+    create: boolean
+): Promise<FileSystemDirectoryHandle> {
+    let current = rootHandle;
+    for (const segment of splitRelativePath(relativePath)) {
+        current = await current.getDirectoryHandle(segment, { create });
+    }
+    return current;
+}
+
 /**
  * 共同解包ZIP文件
  * @param zip JSZip对象
  * @param title 文件标题
- * @param targetFolder 目标文件夹句柄
- * @param assetsFolder assets文件夹名称，默认为'assets'
+ * @param targetFolder 文章目标文件夹句柄
+ * @param assetsDirHandle 附件目标文件夹句柄
+ * @param assetsLinkPrefix 从文章目录指向附件目录的相对链接前缀
  */
 async function unpackZipCommon(
     zip: JSZip,
     title: string,
     targetFolder: FileSystemDirectoryHandle,
-    assetsFolder: string = 'assets'
+    assetsDirHandle: FileSystemDirectoryHandle,
+    assetsLinkPrefix: string
 ): Promise<void> {
-    const safeAssetsFolder = sanitizeFilename(assetsFolder);
-
-    // 1. 创建或获取assets文件夹
-    const assetsDirHandle = await targetFolder.getDirectoryHandle(
-        safeAssetsFolder,
-        { create: true }
-    );
-
-    // 2. 遍历ZIP中的所有文件
+    // 遍历ZIP中的所有文件
     const files = Object.keys(zip.files);
     for (const filepath of files) {
         const file = zip.files[filepath];
@@ -1393,24 +1753,29 @@ async function unpackZipCommon(
             const safeFilename = sanitizeFilename(pureFilename);
             // 判断是md文件还是资源文件
             if (pureFilename.endsWith('.md')) {
-                // MD文件保存到目标文件夹根目录
+                // MD文件保存到文章目录，图片相对链接按附件目录位置重写
                 const safeTitle = sanitizeFilename(title);
                 const mdFilename = `${safeTitle}.md`;
+
+                const mdText = new TextDecoder().decode(content);
+                const rewrittenMdText = assetsLinkPrefix === './assets/'
+                    ? mdText
+                    : mdText.split('./assets/').join(assetsLinkPrefix);
 
                 const mdFileHandle = await targetFolder.getFileHandle(mdFilename, {
                     create: true,
                 });
-                await writeFileContents(mdFileHandle, content as FileSystemWriteChunkType);
+                await writeFileContents(mdFileHandle, rewrittenMdText);
 
                 console.log(`已保存MD文件: ${mdFilename}`);
             } else {
-                // 其他文件（图片等）保存到assets文件夹
+                // 其他文件（图片等）保存到附件文件夹
                 const fileHandle = await assetsDirHandle.getFileHandle(safeFilename, {
                     create: true,
                 });
                 await writeFileContents(fileHandle, content as FileSystemWriteChunkType);
 
-                console.log(`已保存资源文件: ${safeAssetsFolder}/${safeFilename}`);
+                console.log(`已保存资源文件: ${safeFilename}`);
             }
         } catch (error) {
             console.error(`保存文件失败 ${filepath}:`, error);
